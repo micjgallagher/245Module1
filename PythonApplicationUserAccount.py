@@ -24,7 +24,9 @@ def decode_salt(salt_str):
 def load_users():
     global users
     if not os.path.exists(USER_FILE):
-        print("No existing user file found. Starting fresh.")
+        print("No existing user file found. Starting fresh.") 
+        #Esnures that we always have a admin
+        register_user(force_admin = True)
         return
     with open(USER_FILE, "r") as f:
         data = json.load(f)
@@ -51,16 +53,20 @@ def save_users():
 # -----------------------------
 # Core Functionality
 # -----------------------------
-def register_user():
+def register_user(force_admin = False):
+
     username = input("Enter new username: ").strip()
     if username in users:
         print(f"User '{username}' already exists.")
         return
     password = input("Enter password: ").strip()
-    role = input("Enter role (admin/user): ").strip().lower()
-    if role not in ["admin", "user"]:
-        print("Invalid role. Defaulting to 'user'.")
-        role = "user"
+    if not force_admin:
+        role = input("Enter role (admin/user): ").strip().lower()
+        if role not in ["admin", "user"]:
+            print("Invalid role. Defaulting to 'user'.")
+            role = "user"
+    else:
+        role = "admin"
     salt = os.urandom(16)
     password_hash = hash_with_salt(password, salt)
     users[username] = {
@@ -83,6 +89,7 @@ def list_users():
     print()
 
 def validate_user():
+    #Returns true if signed in as admin
     username = input("Enter username to validate: ").strip()
     password = input("Enter password to check: ").strip()
     if username not in users:
@@ -96,10 +103,15 @@ def validate_user():
         print("Password correct!")
         if users[username]["role"] == "admin":
             print("Access: admin panel allowed.")
+            return True
         else:
             print("Access: standard user privileges.")
+            return False
     else:
         print("Invalid Credentials!!!")
+        return False
+    
+
 
 # -----------------------------
 # Main Program Loop
@@ -114,9 +126,15 @@ def main():
         print("4. Exit")
         choice = input("Enter choice (1-4): ").strip()
         if choice == "1":
-            register_user()
+            if validate_user():
+                register_user()
+            else:
+                print("Only admins can create a user")
         elif choice == "2":
-            list_users()
+            if validate_user():
+                list_users()
+            else:
+                print("Only admins can list all user")
         elif choice == "3":
             validate_user()
         elif choice == "4":
